@@ -481,6 +481,19 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return { qs, warnings, subject };
   }
 
+  // empty paragraph with the same paragraph/font formatting as `ref` (so the gap has the same line height)
+  function blankParaLike(ref) {
+    const doc = ref.ownerDocument;
+    const p = doc.createElementNS(W, 'w:p');
+    const pPr = kid(ref, W, 'pPr');
+    if (pPr) {
+      const c = pPr.cloneNode(true);
+      for (const k of kids(c)) if (['numPr', 'pageBreakBefore', 'keepNext', 'sectPr', 'pPrChange'].includes(k.localName)) c.removeChild(k);
+      p.appendChild(c);
+    }
+    return p;
+  }
+
   // ---------- Transformations ----------
   function transformQuestion(q, lang) {
     const out = { qNodes: [], aNodes: [], subs: [], marks: [] };
@@ -515,6 +528,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           const m = t.match(ansSub);
           if (m) replaceWholeText(el, lang === 'bn' ? `(${m[1]}) নং প্রশ্নের উত্তর:` : `Answer to question no. (${m[1]}):`);
           else replaceWholeText(el, t.replace(/[০-৯0-9]{1,2}\s*(নং)/, '$1').replace(/(no\.?)\s*[0-9]{1,2}\s*/i, '$1 ').trim());
+          // two blank lines (Enter) between the end of one answer and the next answer heading
+          if (out.aNodes.length) for (let i = 0; i < 2; i++) out.aNodes.push(blankParaLike(el));
         }
         if (!hasContent(el)) continue;
       }
